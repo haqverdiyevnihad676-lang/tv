@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ana ekran</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#14213d;color:#fff;font-family:Roboto,"Segoe UI",Arial,sans-serif}
+#bg{position:fixed;top:0;left:0;width:100%;height:100%}
+#app{position:relative;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+header{display:flex;justify-content:flex-end;padding:2vw 3vw 0}
+.hero{padding:0 4vw;text-shadow:0 .2vw 1vw rgba(0,0,0,.45)}
+#clock{font-size:12vw;line-height:1;font-weight:300}
+#date,#weather{font-size:2.1vw;margin-top:.8vw}
+#apps{display:flex;justify-content:space-between;padding:0 4vw 5vh}
+.tile{width:14vw;height:8vw;border-radius:1vw;display:flex;align-items:center;justify-content:center;font-size:1.9vw;font-weight:700;color:#fff;text-decoration:none}
+.f{outline:none;border:0;transition:transform .15s}
+.f.on{transform:scale(1.1);box-shadow:0 0 0 .35vw #fff,0 1vw 2vw rgba(0,0,0,.5)}
+button{font-family:inherit;color:#fff;background:rgba(10,20,40,.75);cursor:pointer}
+#gear{width:5vw;height:5vw;border-radius:50%;font-size:2.6vw}
+#panel{display:none;position:fixed;top:0;right:0;bottom:0;width:30vw;padding:3vw;background:#101b33;font-size:1.6vw}
+#panel button{display:block;width:100%;margin:0 0 1vw;padding:1vw;font-size:1.7vw;border-radius:.7vw;background:#26365c;text-align:left}
+</style>
+</head>
+<body>
+<svg id="bg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14213d"/><stop offset=".55" stop-color="#4a6a9a"/><stop offset=".8" stop-color="#f2a98a"/></linearGradient></defs>
+<rect width="1920" height="1080" fill="url(#s)"/>
+<circle cx="1390" cy="560" r="90" fill="#ffe1b0"/>
+<path d="M0 760L280 520L470 660L760 390L1060 690L1330 500L1620 700L1920 480V1080H0Z" fill="#5d6f96"/>
+<path d="M760 390L665 478L720 465L752 500L800 460L850 480ZM1920 480L1850 533L1885 540L1920 525Z" fill="#eef2fa"/>
+<path d="M0 840L360 650L650 820L1000 640L1400 870L1700 720L1920 820V1080H0Z" fill="#324a68"/>
+<path d="M0 920Q480 790 960 930T1920 890V1080H0Z" fill="#162c33"/>
+</svg>
+<div id="app">
+<header><button id="gear" class="f" aria-label="Parametrlər">&#9881;</button></header>
+<div class="hero">
+<div id="clock">--:--</div>
+<div id="date"></div>
+<div id="weather">Hava yüklənir…</div>
+</div>
+<nav id="apps">
+<a class="tile f" style="background:#c4161c" href="https://www.youtube.com/">YouTube</a>
+<a class="tile f" style="background:#111;color:#ff4b55" href="https://www.netflix.com/">Netflix</a>
+<a class="tile f" style="background:#1779b8" href="https://www.primevideo.com/">Prime Video</a>
+<a class="tile f" style="background:#333" href="https://tv.apple.com/">Apple TV</a>
+<a class="tile f" style="background:#2f63c9" href="https://www.google.com/">Google</a>
+<a class="tile f" style="background:#2c7a5b" href="https://www.wikipedia.org/">Vikipediya</a>
+</nav>
+</div>
+<div id="panel">
+<p>Hava üçün şəhər seçin</p>
+<div id="cities"></div>
+<button id="close" class="f">Bağla</button>
+</div>
+<script>
+(function(){
+var cities=[["Sumqayıt",40.59,49.67],["Bakı",40.41,49.87],["Gəncə",40.68,46.36],["Lənkəran",38.75,48.85],["Şəki",41.2,47.17]];
+var days=["Bazar","Bazar ertəsi","Çərşənbə axşamı","Çərşənbə","Cümə axşamı","Cümə","Şənbə"];
+var months=["yanvar","fevral","mart","aprel","may","iyun","iyul","avqust","sentyabr","oktyabr","noyabr","dekabr"];
+var city=0;
+try{city=+localStorage.getItem("city")||0}catch(e){}
+if(!cities[city])city=0;
+function el(id){return document.getElementById(id)}
+function two(n){return n<10?"0"+n:n}
+function tick(){
+var d=new Date();
+el("clock").textContent=two(d.getHours())+":"+two(d.getMinutes());
+el("date").textContent=d.getDate()+" "+months[d.getMonth()]+", "+days[d.getDay()];
+}
+function sky(c){
+if(c===0)return "açıq səma";
+if(c<4)return "buludlu";
+if(c<50)return "dumanlı";
+if(c<70||(c>=80&&c<85))return "yağışlı";
+if(c<90)return "qarlı";
+return "tufanlı";
+}
+function weather(){
+var i=city,c=cities[i],x=new XMLHttpRequest();
+function fail(){el("weather").textContent=c[0]+": hava məlumatı alınmadı"}
+x.open("GET","https://api.open-meteo.com/v1/forecast?latitude="+c[1]+"&longitude="+c[2]+"&current_weather=true");
+x.timeout=10000;
+x.onload=function(){
+if(i!==city)return;
+try{var w=JSON.parse(x.responseText).current_weather;
+el("weather").textContent=c[0]+": "+Math.round(w.temperature)+"°C, "+sky(w.weathercode)}catch(e){fail()}
+};
+x.onerror=x.ontimeout=fail;
+x.send();
+}
+var apps=[].slice.call(document.querySelectorAll(".tile")),gear=el("gear"),panel=el("panel"),cur;
+function focus(n){
+if(cur)cur.classList.remove("on");
+cur=n;n.classList.add("on");n.focus();
+}
+function show(open){
+panel.style.display=open?"block":"none";
+focus(open?el("cities").children[city]:gear);
+}
+cities.forEach(function(c,i){
+var b=document.createElement("button");
+b.className="f";b.textContent=c[0];
+b.onclick=function(){
+city=i;try{localStorage.setItem("city",i)}catch(e){}
+el("weather").textContent="Hava yüklənir…";weather();show(false);
+};
+el("cities").appendChild(b);
+});
+gear.onclick=function(){show(true)};
+el("close").onclick=function(){show(false)};
+[].forEach.call(document.querySelectorAll(".f"),function(n){n.onmouseover=function(){focus(n)}});
+document.addEventListener("keydown",function(e){
+var k=e.keyCode,open=panel.style.display==="block";
+if(k===13){e.preventDefault();cur.click();return}
+if(k===461||k===27){if(open){e.preventDefault();show(false)}return}
+if(k<37||k>40)return;
+e.preventDefault();
+if(open){
+var list=[].slice.call(panel.querySelectorAll(".f"));
+var p=list.indexOf(cur)+(k===40?1:k===38?-1:0);
+focus(list[(p+list.length)%list.length]);
+}else if(cur===gear){
+if(k===40)focus(apps[0]);
+}else if(k===38)focus(gear);
+else if(k!==40){
+var a=apps.indexOf(cur)+(k===39?1:-1);
+focus(apps[(a+apps.length)%apps.length]);
+}
+});
+tick();setInterval(tick,1000);
+weather();setInterval(weather,1800000);
+focus(apps[0]);
+})();
+</script>
+</body>
+</html>
